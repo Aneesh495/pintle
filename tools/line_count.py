@@ -67,7 +67,22 @@ def analyze_file(filepath: str, spec: dict) -> Tuple[int, int, int]:
                     blank_lines += 1
                     continue
 
-                if in_block:
+                # C-style comments can end before code on the same line.
+                if ("/*", "*/") in spec.get("block_comment", []):
+                    while in_block or stripped.startswith("/*"):
+                        tail = stripped if in_block else stripped[2:]
+                        _, end, suffix = tail.partition("*/")
+                        in_block = not end
+                        if in_block:
+                            comment_lines += 1
+                            break
+                        stripped = suffix.lstrip()
+                    if in_block:
+                        continue
+                    if not stripped:
+                        comment_lines += 1
+                        continue
+                elif in_block:
                     comment_lines += 1
                     if block_end in stripped:
                         in_block = False
