@@ -1,0 +1,38 @@
+import re
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools" / "cxl_trace_replay.py"
+
+
+class TraceReplayCLI(unittest.TestCase):
+    def run_cli(self, *args):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            cwd=ROOT, capture_output=True, text=True, timeout=10,
+        )
+
+    def test_transaction_argument_controls_report(self):
+        result = self.run_cli("--transactions", "3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(re.search(r"Total Transactions:\s+(\d+)", result.stdout)[1], "3")
+
+    def test_rejects_empty_negative_and_unknown_requests(self):
+        for args in (("--transactions", "0"), ("--transactions", "-1"), ("--bogus",)):
+            with self.subTest(args=args):
+                result = self.run_cli(*args)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("usage:", result.stderr)
+                self.assertNotIn("Latency Profiling Report", result.stdout)
+
+    def test_default_uses_2500_transactions(self):
+        result = self.run_cli()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(re.search(r"Total Transactions:\s+(\d+)", result.stdout)[1], "2500")
+
+
+if __name__ == "__main__":
+    unittest.main()
