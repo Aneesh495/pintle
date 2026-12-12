@@ -79,12 +79,26 @@ def replay_trace(trace: List[TraceRecord]) -> dict:
         "max_cycles": latencies[-1]
     }
 
+def positive_count(value: str) -> int:
+    try:
+        count = int(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("transaction count must be a positive integer") from error
+    if count <= 0:
+        raise argparse.ArgumentTypeError("transaction count must be a positive integer")
+    return count
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Replay a synthetic CXL transaction trace.")
+    parser.add_argument("--transactions", type=positive_count, default=2500,
+                        help="number of synthetic transactions (default: %(default)s)")
+    args = parser.parse_args()
     print("==================================================================")
     print("PINTLE: CXL 3.1 Trace Replay Benchmark & Tail Latency Profiler")
     print("==================================================================")
 
-    records = generate_synthetic_trace(2500)
+    records = generate_synthetic_trace(args.transactions)
     print(f"[Trace] Generated {len(records)} synthetic CXL 3.1 memory transactions.")
     print("[Replay] Executing trace through simulated directory cache and fabric...")
 
@@ -99,7 +113,7 @@ def main():
     print(f"  99th Percentile (p99):    {metrics['p99_cycles']:2d} cycles")
     print(f"  Maximum Tail Latency:     {metrics['max_cycles']:2d} cycles")
     print("--------------------------------------------------------------")
-    print("[Pass] Trace replay benchmark completed with zero dropped flits.\n")
+    print("[Pass] Synthetic trace replay completed.\n")
 
 if __name__ == "__main__":
     main()
