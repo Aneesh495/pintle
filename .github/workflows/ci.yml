@@ -51,6 +51,7 @@ jobs:
 
       - name: Run Trace Replay Benchmark
         run: |
+          python3 tests/test_trace_replay_cli.py
           python3 tools/cxl_trace_replay.py
 
       - name: Line Count & Metrics Audit
