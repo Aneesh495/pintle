@@ -182,14 +182,12 @@ The dashboard renders:
 
 ### 6.2 PCIe/CXL Protocol Trace Replayer
 
-To benchmark performance against real-world memory access distributions, use the trace replayer (`tools/cxl_trace_replay.py`):
+To sample the simulator's latency distribution, generate a synthetic trace with
+`tools/cxl_trace_replay.py`. The tool does not ingest captured traces or measure
+hardware performance.
 
 ```bash
-# Replay 5,000 synthetic multi-host transactions
 python3 tools/cxl_trace_replay.py --transactions 5000
-
-# Replay an external trace file
-python3 tools/cxl_trace_replay.py --trace traces/workload_sample.trace
 ```
 
 The replayer outputs an ASCII latency histogram detailing $p_{50}$, $p_{90}$, $p_{99}$, and $p_{99.9}$ tail latencies.
