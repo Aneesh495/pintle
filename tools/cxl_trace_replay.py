@@ -47,19 +47,21 @@ def generate_synthetic_trace(num_records: int = 1000) -> List[TraceRecord]:
 
 def replay_trace(trace: List[TraceRecord]) -> dict:
     latencies = []
-    in_flight = {} # addr -> issue_cycle
+    completion = {}  # addr -> latest modeled completion cycle
 
     for rec in trace:
         # Simulate queuing and directory lookup
         base_latency = 12 # Read hit latency
+        pending_until = completion.get(rec.addr, rec.cycle)
         if rec.opcode == "WRITE":
             base_latency = 16 # Write + Back-Invalidation latency
-            if rec.addr in in_flight:
+            if rec.cycle < pending_until:
                 # Add serialization penalty for in-flight conflict
                 base_latency += 18
 
-        latencies.append(base_latency + random.randint(0, 4))
-        in_flight[rec.addr] = rec.cycle
+        latency = base_latency + random.randint(0, 4)
+        latencies.append(latency)
+        completion[rec.addr] = max(pending_until, rec.cycle + latency)
 
     latencies.sort()
     n = len(latencies)
