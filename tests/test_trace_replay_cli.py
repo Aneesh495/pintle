@@ -2,10 +2,39 @@ import re
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools" / "cxl_trace_replay.py"
+
+
+sys.path.insert(0, str(ROOT / "tools"))
+from cxl_trace_replay import TraceRecord, replay_trace
+
+
+class TraceReplayTiming(unittest.TestCase):
+    def replay(self, *events):
+        with patch("cxl_trace_replay.random.randint", return_value=0):
+            return replay_trace([TraceRecord(cycle, host, opcode, addr)
+                                 for cycle, host, opcode, addr in events])
+
+    def test_completed_same_line_request_no_longer_contends(self):
+        metrics = self.replay((0, 0, "READ", 64), (12, 1, "WRITE", 64))
+        self.assertEqual(metrics["max_cycles"], 16)
+
+    def test_overlapping_same_line_write_still_contends(self):
+        metrics = self.replay((0, 0, "READ", 64), (11, 1, "WRITE", 64))
+        self.assertEqual(metrics["max_cycles"], 34)
+
+    def test_shorter_read_does_not_hide_outstanding_write(self):
+        metrics = self.replay((0, 0, "WRITE", 64), (1, 1, "READ", 64),
+                              (14, 2, "WRITE", 64))
+        self.assertEqual(metrics["max_cycles"], 34)
+
+    def test_different_line_remains_independent(self):
+        metrics = self.replay((0, 0, "WRITE", 64), (1, 1, "WRITE", 128))
+        self.assertEqual(metrics["max_cycles"], 16)
 
 
 class TraceReplayCLI(unittest.TestCase):
