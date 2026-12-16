@@ -9,8 +9,6 @@ Author: Aneesh Krishna Parthasarathy
 License: ISC License
 """
 
-import sys
-import time
 import random
 import argparse
 from typing import List, Tuple
@@ -22,30 +20,34 @@ class TraceRecord:
         self.opcode = opcode
         self.addr = addr
 
-def generate_synthetic_trace(num_records: int = 1000) -> List[TraceRecord]:
+def generate_synthetic_trace(num_records: int = 1000, *, rng=None) -> List[TraceRecord]:
+    if rng is None:
+        rng = random
     trace = []
     # Hot cache line for contention benchmarking
     hot_line = 0x0000000000008000
     current_cycle = 0
 
     for i in range(num_records):
-        current_cycle += random.randint(1, 4)
-        host_id = random.randint(0, 3)
+        current_cycle += rng.randint(1, 4)
+        host_id = rng.randint(0, 3)
 
         # 20% contention on hot lock variable, 80% independent memory traffic
-        if random.random() < 0.20:
+        if rng.random() < 0.20:
             addr = hot_line
-            opcode = "WRITE" if random.random() < 0.5 else "READ"
+            opcode = "WRITE" if rng.random() < 0.5 else "READ"
         else:
-            line_idx = random.randint(0, 511)
+            line_idx = rng.randint(0, 511)
             addr = line_idx * 64
-            opcode = "READ" if random.random() < 0.7 else "WRITE"
+            opcode = "READ" if rng.random() < 0.7 else "WRITE"
 
         trace.append(TraceRecord(current_cycle, host_id, opcode, addr))
 
     return trace
 
-def replay_trace(trace: List[TraceRecord]) -> dict:
+def replay_trace(trace: List[TraceRecord], *, rng=None) -> dict:
+    if rng is None:
+        rng = random
     latencies = []
     completion = {}  # addr -> latest modeled completion cycle
 
@@ -59,7 +61,7 @@ def replay_trace(trace: List[TraceRecord]) -> dict:
                 # Add serialization penalty for in-flight conflict
                 base_latency += 18
 
-        latency = base_latency + random.randint(0, 4)
+        latency = base_latency + rng.randint(0, 4)
         latencies.append(latency)
         completion[rec.addr] = max(pending_until, rec.cycle + latency)
 
@@ -95,18 +97,22 @@ def main():
     parser = argparse.ArgumentParser(description="Replay a synthetic CXL transaction trace.")
     parser.add_argument("--transactions", type=positive_count, default=2500,
                         help="number of synthetic transactions (default: %(default)s)")
+    parser.add_argument("--seed", type=int, help="reproduce the synthetic trace and replay jitter")
     args = parser.parse_args()
+    rng = random.Random(args.seed)
     print("==================================================================")
     print("PINTLE: CXL 3.1 Trace Replay Benchmark & Tail Latency Profiler")
     print("==================================================================")
 
-    records = generate_synthetic_trace(args.transactions)
+    records = generate_synthetic_trace(args.transactions, rng=rng)
     print(f"[Trace] Generated {len(records)} synthetic CXL 3.1 memory transactions.")
     print("[Replay] Executing trace through simulated directory cache and fabric...")
 
-    metrics = replay_trace(records)
+    metrics = replay_trace(records, rng=rng)
 
     print("\n------------------ Latency Profiling Report ------------------")
+    if args.seed is not None:
+        print(f"  Seed:                     {args.seed}")
     print(f"  Total Transactions:       {metrics['total_records']}")
     print(f"  Minimum Latency:          {metrics['min_cycles']:2d} cycles")
     print(f"  Mean Latency:             {metrics['avg_cycles']:5.2f} cycles")

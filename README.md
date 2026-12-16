@@ -305,8 +305,10 @@ python3 tools/telemetry_dashboard.py --duration 10
 ### 6. Run PCIe/CXL Protocol Trace Replayer
 ```bash
 # Benchmark multi-host memory access traces and generate tail latency histograms
-python3 tools/cxl_trace_replay.py --transactions 5000
+python3 tools/cxl_trace_replay.py --transactions 5000 --seed 17
 ```
+
+Use the same seed and transaction count to reproduce the synthetic trace and modeled latency jitter. These are simulation results, not hardware timings.
 
 ---
 
