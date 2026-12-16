@@ -57,6 +57,20 @@ class TraceReplayCLI(unittest.TestCase):
                 self.assertIn("usage:", result.stderr)
                 self.assertNotIn("Latency Profiling Report", result.stdout)
 
+    def test_seed_makes_the_entire_trace_report_reproducible(self):
+        args = ("--transactions", "65", "--seed", "17")
+        first = self.run_cli(*args)
+        second = self.run_cli(*args)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertEqual(first.stdout, second.stdout)
+        self.assertIn("Seed:                     17", first.stdout)
+        different = self.run_cli("--transactions", "65", "--seed", "41")
+        self.assertEqual(different.returncode, 0, different.stderr)
+        means = [re.search(r"Mean Latency:\s+(\S+)", run.stdout)[1]
+                 for run in (first, different)]
+        self.assertNotEqual(means[0], means[1])
+
     def test_default_uses_2500_transactions(self):
         result = self.run_cli()
         self.assertEqual(result.returncode, 0, result.stderr)
