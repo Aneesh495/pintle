@@ -25,10 +25,11 @@ MAGENTA = "\033[35m"
 BLUE = "\033[34m"
 
 def render_bar(val: float, max_val: float, width: int = 24) -> str:
-    filled = int((val / max_val) * width) if max_val > 0 else 0
+    ratio = val / max_val if max_val > 0 else 0.0
+    filled = int(ratio * width)
     filled = min(width, max(0, filled))
     bar = "=" * filled + " " * (width - filled)
-    return f"[{bar}] {val:5.1f}%"
+    return f"[{bar}] {ratio * 100.0:5.1f}%"
 
 def render_dashboard(cycle: int):
     # Simulated telemetry state

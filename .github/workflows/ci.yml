@@ -47,6 +47,7 @@ jobs:
 
       - name: Run Telemetry Dashboard Verification
         run: |
+          python3 tests/test_dashboard_cli.py
           python3 tools/telemetry_dashboard.py
 
       - name: Run Trace Replay Benchmark
