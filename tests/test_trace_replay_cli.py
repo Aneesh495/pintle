@@ -36,6 +36,16 @@ class TraceReplayTiming(unittest.TestCase):
         metrics = self.replay((0, 0, "WRITE", 64), (1, 1, "WRITE", 128))
         self.assertEqual(metrics["max_cycles"], 16)
 
+    def test_tail_metrics_use_nearest_rank_without_advancing_at_integer_boundaries(self):
+        events = [(cycle, 0, "READ", cycle * 64) for cycle in range(99)]
+        events.append((99, 0, "WRITE", 99 * 64))
+        metrics = self.replay(*events)
+        self.assertEqual(metrics["p99_cycles"], 12)
+        self.assertEqual(metrics["max_cycles"], 16)
+        pair = self.replay((0, 0, "READ", 64), (1, 0, "WRITE", 128))
+        self.assertEqual(pair["p50_cycles"], 12)
+        self.assertEqual(pair["p90_cycles"], 16)
+
 
 class TraceReplayCLI(unittest.TestCase):
     def run_cli(self, *args):

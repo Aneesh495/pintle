@@ -68,9 +68,14 @@ def replay_trace(trace: List[TraceRecord], *, rng=None) -> dict:
     latencies.sort()
     n = len(latencies)
 
-    p50 = latencies[int(n * 0.50)]
-    p90 = latencies[int(n * 0.90)]
-    p99 = latencies[int(n * 0.99)]
+    def percentile(rank: int) -> int:
+        # Nearest-rank percentiles use a 1-based ceiling, including when
+        # the rank is already an exact integer.
+        return latencies[(n * rank + 99) // 100 - 1]
+
+    p50 = percentile(50)
+    p90 = percentile(90)
+    p99 = percentile(99)
     avg = sum(latencies) / n
 
     return {
