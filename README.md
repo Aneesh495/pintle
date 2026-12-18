@@ -308,6 +308,9 @@ python3 tools/telemetry_dashboard.py --duration 10
 python3 tools/cxl_trace_replay.py --transactions 5000 --seed 17
 ```
 
+The replay reports nearest-rank percentiles: sort the observed latencies
+and use the one-based rank rounded up (for example, p99 is rank 99 for 100 samples).
+
 Use the same seed and transaction count to reproduce the synthetic trace and modeled latency jitter. These are simulation results, not hardware timings.
 
 ---
