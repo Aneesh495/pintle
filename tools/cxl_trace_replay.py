@@ -11,6 +11,7 @@ License: ISC License
 
 import random
 import argparse
+from itertools import pairwise
 from typing import List, Tuple
 
 class TraceRecord:
@@ -46,6 +47,10 @@ def generate_synthetic_trace(num_records: int = 1000, *, rng=None) -> List[Trace
     return trace
 
 def replay_trace(trace: List[TraceRecord], *, rng=None) -> dict:
+    if not trace:
+        raise ValueError("trace must contain at least one transaction")
+    if any(later.cycle < earlier.cycle for earlier, later in pairwise(trace)):
+        raise ValueError("trace cycle order must be nondecreasing")
     if rng is None:
         rng = random
     latencies = []
