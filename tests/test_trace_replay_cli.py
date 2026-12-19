@@ -19,6 +19,19 @@ class TraceReplayTiming(unittest.TestCase):
             return replay_trace([TraceRecord(cycle, host, opcode, addr)
                                  for cycle, host, opcode, addr in events])
 
+    def test_empty_trace_has_a_clear_error(self):
+        with self.assertRaisesRegex(ValueError, "trace must contain at least one transaction"):
+            self.replay()
+
+    def test_backward_simulation_time_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "cycle order must be nondecreasing"):
+            self.replay((10, 0, "READ", 64), (9, 1, "WRITE", 64))
+
+    def test_same_cycle_events_are_retained(self):
+        metrics = self.replay((10, 0, "READ", 64), (10, 1, "WRITE", 64))
+        self.assertEqual(metrics["total_records"], 2)
+        self.assertEqual(metrics["max_cycles"], 34)
+
     def test_completed_same_line_request_no_longer_contends(self):
         metrics = self.replay((0, 0, "READ", 64), (12, 1, "WRITE", 64))
         self.assertEqual(metrics["max_cycles"], 16)
