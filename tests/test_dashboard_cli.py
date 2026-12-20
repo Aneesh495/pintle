@@ -17,6 +17,12 @@ class DashboardCliTest(unittest.TestCase):
             run = subprocess.run([sys.executable, str(ROOT / "tools/telemetry_dashboard.py")],
                                  cwd=tmp, capture_output=True, text=True, timeout=10)
         self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertNotIn("Real-Time Telemetry Monitor", run.stdout)
+        self.assertIn("synthetic telemetry", run.stdout.lower())
+        slots = re.findall(r"Conflict Slots:\s*(\d+) / (\d+) \(([\d.]+)% occupancy\)", run.stdout)
+        self.assertEqual(len(slots), 5)
+        for used, capacity, percent in slots:
+            self.assertLessEqual(abs(float(percent) - 100 * int(used) / int(capacity)), 0.05)
         lines = re.findall(r"Bandwidth \((Rx|Tx)\):\s*([\d.]+) GB/s\s+\[([= ]+)\]\s+([\d.]+)%", run.stdout)
         self.assertEqual(len(lines), 10)
         for direction, bandwidth, bar, percent in lines:
