@@ -61,7 +61,9 @@ def render_dashboard(cycle: int):
     output.append(f"{BOLD}[Coherence Directory & Fabric Status]{RESET}")
     output.append(f"  Cache Directory Hit Rate:     {dir_hit_rate:6.2f}%  {render_bar(dir_hit_rate, 100.0)}")
     output.append(f"  Back-Invalidation Snoops:     {snoop_rate_mops:6.2f} M-Snoop/s")
-    output.append(f"  MSHR Active Conflict Slots:   1 / 16 (0.8% occupancy)")
+    slots_used, slots_total = 1, 16
+    occupancy = 100.0 * slots_used / slots_total
+    output.append(f"  MSHR Active Conflict Slots:   {slots_used} / {slots_total} ({occupancy:.2f}% occupancy)")
     output.append(f"  PBR Host Port Routing:        Host 0: Ch 0, Host 1: Ch 1, Host 2: Ch 2, Host 3: Ch 3")
     output.append("")
 
@@ -86,7 +88,7 @@ def render_dashboard(cycle: int):
     return "\n".join(output)
 
 def main():
-    print("Starting PINTLE Real-Time Telemetry Monitor...")
+    print("Starting PINTLE synthetic telemetry demo (not live hardware)...")
     # Render 5 snapshot cycles for non-interactive / verification mode
     for c in range(1, 6):
         sys.stdout.write(CLEAR_SCREEN)
